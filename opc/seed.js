@@ -377,31 +377,6 @@ function seedDemo(db, {projectDir, dataDir, filesRoot}) {
     dropship:1, retrieved_at:createdAt, source:'合成演示报价（供应商 B）', source_url:'https://example.invalid/supplier-b',
     verification_status:'synthetic', raw_json:json({shipping_included:true, note:'代发价已含运费；若采用此报价，SKU 履约费应改为 0 以免重复计入'}), created_at:createdAt,
   });
-  // 历史 1688 真实回放：只作基准，不冒充当前报价。
-  const historical = [
-    ['969851659203','5919618320998','白色 裸装','直供手机支架多角度旋转懒人支架可折叠式手机架直播平板支架LOGO',32,1,54,4.44],
-    ['714926558065','5555217660184','加重升级款【珍珠白】','热销桌面手机支架通用折叠智能手机平板电脑支架便携拍照视频直播',144,1,495,4.31],
-    ['996048229050','6145842991324','K72【全合金-米白色】720°旋转折叠','金属手机支架桌面企业礼品活动广告定制logo旋转折叠便携ipad支架',450,1,165,4.59],
-    ['1034642047556','6052418941005','黑色 裸装','手机平板通用桌面支架便携式折叠平板支架简易小巧桌面支架',75,2,94,4.57],
-    ['923712816540','6097477946698','【K99黑色】加大加厚','桌面手机支架360旋转胡桃木纹底座支撑架手机平板通用爆款懒人架',650,2,16,4.51],
-  ];
-  historical.forEach(([itemId, skuId, skuTitle, title, price, qtyMin, sold30d, yx], index) => {
-    const supplierId = 'sup-hist-' + (index + 1);
-    insertIgnore(db, 'opc_suppliers', {
-      id: supplierId, name: '1688 历史回放 · 商品 ' + itemId + '（供应商名未在原回执）', shop_url: 'https://detail.1688.com/offer/' + itemId + '.html',
-      location: '原回执未提供', qualifications: '原回执未提供', moq: qtyMin, lead_time_hours: null, dropship: null,
-      rating: '原回执未提供', source: '原站历史回放 1688（2026-11-18）', evidence_json: json({item_id:itemId, retrieved_at:'2026-11-18', note:'历史回放，不是本次请求回执'}),
-      created_at: createdAt,
-    });
-    insertIgnore(db, 'opc_quotes', {
-      id:'quote-hist-' + (index + 1), supplier_id:supplierId, product_id:productId, sku_id:null, item_id:itemId,
-      sku_ref:String(skuId), spec_text:skuTitle, qty_min:qtyMin, qty_max:null, unit_price_cents:price * 100,
-      shipping_cents:null, dropship:null, retrieved_at:'2026-11-18T09:00:00.000Z', source:'原站历史回放 1688（2026-11-18）',
-      source_url:'https://detail.1688.com/offer/' + itemId + '.html', verification_status:'historical',
-      raw_json:json({title, sold_30d:sold30d, yx_index:yx, query:'折叠桌面手机支架 一件代发', note:'原回执缺少供应商名、运费和代发条件，按缺失处理'}), created_at:createdAt,
-    });
-  });
-
   const knowledge = [
     ['kn-demo-product','商品知识','折叠桌面手机支架 · 商品事实（合成）','标准款约 29.90 元、加强款 39.90 元；颜色黑/深灰；可折叠；材质、承重、折叠尺寸和检测报告尚未提供，必须标待核。','合成演示资料','synthetic',{known:['两个 SKU','可折叠','颜色'],pending:['材质','承重','尺寸','检测报告']}],
     ['kn-demo-logistics','店铺政策','发货与送达口径（合成）','本店演示政策：48 小时内发出；送达时间以物流实际为准；不承诺次日达、不承诺加急；节假日顺延。','合成演示店铺政策','synthetic',null],
@@ -411,7 +386,6 @@ function seedDemo(db, {projectDir, dataDir, filesRoot}) {
     ['kn-demo-audience','商品知识','目标人群与场景（合成）','租房上班族、大学生、桌面办公与追剧人群；主要场景是桌面追剧、视频会议、线上课与床头/工位收纳。','合成演示项目定义','synthetic',null],
     ['kn-demo-baseline','经营事实','推广样例口径（合成）','样例汇总：曝光 10,000、点击 300、成交 15、归因销售额 450 元、推广费用 150 元、访客 1,000。按此口径 CTR 3%、点击成交率 5%、CPC 0.50 元、ROAS 3.00；不是实际投放结果。','合成演示报表','synthetic',null],
     ['kn-demo-sample-note','经营事实','演示数据声明','本项目所有商品、供应商、报价、报表、顾客消息、素材和经营结果均为合成演示或历史回放，不得写成实际销量、促销、库存或承诺。','工作台初始化','synthetic',null],
-    ['kn-demo-1688-history','供应商报价','1688 历史回放说明（2026-11-18）','原站 2026-11-18 用三组搜索词获得 27 款去重商品，价格带 0.11/0.58/1.47/4.48/25.00 元，起订量 1 的占 67%。本机 2026-11-19 复测返回 HTTP 401 ACCESS_KEY_EXPIRED，需更新 ALI_1688_AK。历史报价只作基准，不代表当前可下单。','原站历史回执 + 本机复测','historical',null],
     ['kn-demo-claims','商品知识','未核实宣称清单','材质、承重、折叠尺寸、适配手机尺寸、检测报告、赠品、库存、送达时效、限时折扣均未取得可核依据。文案、美工和客服不得写成确定事实。','工作台初始化','pending',null],
   ];
   for (const [id, kind, title, body, source, status, extra] of knowledge) {
@@ -486,8 +460,6 @@ function seedDemo(db, {projectDir, dataDir, filesRoot}) {
     'DEMO-1688-STD,标准款·黑色,11.00,1,4.00,是,合成演示供应商A,合成演示',
     'DEMO-1688-PRO,加强款·深灰,16.50,1,4.50,是,合成演示供应商A,合成演示',
     'DEMO-1688-ALT,标准款·黑·代发含运费,12.50,2,0.00,是,合成演示供应商B,合成演示',
-    '969851659203,白色 裸装,0.32,1,,未提供,原站历史回放 1688,历史回放',
-    '714926558065,加重升级款【珍珠白】,1.44,1,,未提供,原站历史回放 1688,历史回放',
   ].join('\n');
   if (!exists(resolve(attachmentDir, 'demo-quotes.csv'))) writeFileSync(resolve(attachmentDir, 'demo-quotes.csv'), quotesCsv, 'utf8');
   const reportCsv = ['日期,曝光,点击,成交单量,归因销售额,推广费用,访客数',
