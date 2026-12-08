@@ -117,16 +117,35 @@ function renderShell() {
     '<div class="main"><header class="topbar"><div><div class="title" id="page-title">总览</div><div class="crumb" id="page-sub">进行中的项目、卡住的任务与待审核动作</div></div><div class="spacer"></div>' +
     '<button class="btn sm" data-act="refresh">刷新</button><button class="btn sm primary" data-act="new-project">＋ 新建项目</button></header>' +
     '<main class="content" id="content">' + loadingHtml() + '</main></div></div>' +
-    '<nav class="mobile-nav">' + nav.slice(0,5).map(([key,label,icon]) => '<a href="#/' + key + '" data-nav="' + key + '"><span class="ic">' + icon + '</span>' + label + '</a>').join('') + '</nav>' +
+    '<nav class="mobile-nav" aria-label="手机导航">' + nav.slice(0,5).map(([key,label,icon]) => '<a href="#/' + key + '" data-nav="' + key + '"><span class="ic">' + icon + '</span>' + label + '</a>').join('') +
+    '<div class="mobile-nav-more-wrap"><button type="button" class="mobile-nav-more" data-mobile-more aria-expanded="false" aria-controls="mobile-nav-overflow"><span class="ic">···</span>更多</button>' +
+    '<div id="mobile-nav-overflow" class="mobile-nav-overflow" aria-hidden="true">' + nav.slice(5).map(([key,label,icon]) => '<a href="#/' + key + '" data-nav="' + key + '"><span class="ic">' + icon + '</span>' + label + '</a>').join('') + '</div></div></nav>' +
     '<div class="modal-wrap" id="modal"></div><div class="toast-wrap" id="toast"></div>';
   document.addEventListener('click', onGlobalClick);
   document.addEventListener('submit', onGlobalSubmit);
   document.addEventListener('change', onGlobalChange);
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && $('#modal') && $('#modal').classList.contains('open')) closeModal(); });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    closeMobileNavMore(true);
+    if ($('#modal') && $('#modal').classList.contains('open')) closeModal();
+  });
 }
 
 function setActiveNav() {
   $$('[data-nav]').forEach(node => node.classList.toggle('active', node.dataset.nav === state.page));
+  const more = $('[data-mobile-more]');
+  if (more) more.classList.toggle('active', ['approvals','settings'].includes(state.page));
+}
+
+function closeMobileNavMore(restoreFocus = false) {
+  const toggle = $('[data-mobile-more]');
+  const menu = $('#mobile-nav-overflow');
+  if (!toggle || !menu) return;
+  const wasOpen = menu.classList.contains('open');
+  toggle.setAttribute('aria-expanded', 'false');
+  menu.setAttribute('aria-hidden', 'true');
+  menu.classList.remove('open');
+  if (restoreFocus && wasOpen && getComputedStyle(toggle).display !== 'none') toggle.focus();
 }
 
 async function route() {
@@ -603,6 +622,18 @@ async function commitImport(projectId) {
 }
 
 async function onGlobalClick(event) {
+  const mobileMore = event.target.closest('[data-mobile-more]');
+  if (mobileMore) {
+    const expanded = mobileMore.getAttribute('aria-expanded') !== 'true';
+    mobileMore.setAttribute('aria-expanded', String(expanded));
+    const menu = $('#mobile-nav-overflow');
+    if (menu) {
+      menu.setAttribute('aria-hidden', String(!expanded));
+      menu.classList.toggle('open', expanded);
+    }
+    return;
+  }
+  if (event.target.closest('#mobile-nav-overflow [data-nav]') || !event.target.closest('#mobile-nav-overflow')) closeMobileNavMore();
   const close = event.target.closest('[data-modal-close]');
   if (close) { event.preventDefault(); closeModal(); return; }
   const goNode = event.target.closest('[data-go]');
